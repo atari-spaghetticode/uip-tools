@@ -38,9 +38,9 @@ def detectLibCMini(targetEnv):
     libcminiPath = os.environ.get('LIBCMINI')
     if libcminiPath:
         print ("Using libcmini in: " + libcminiPath)
-        targetEnv.Append(LIBS=['cmini', 'gcc'])
+        targetEnv.Append(LIBS=['gcc', 'cmini', 'gcc'])
         targetEnv.Append(LIBPATH=[os.path.abspath(libcminiPath)])
-        targetEnv.Append(CCFLAGS='-nostdlib ')
+        targetEnv.Append(CCFLAGS='-nostdlib \'-D__P(x)=x\' \'-D__PMT(x)=x\' ')
         for startupFile in ['crt0.o', 'startup.o']:
             if FindFile(startupFile, libcminiPath):
                 targetEnv.Append(LINKFLAGS='-nostdlib' + ' ' + libcminiPath + '/' + startupFile)
@@ -113,26 +113,34 @@ def buildDriverVariant(hostEnv, targetEnv, varian_name):
     setFastRamFlags(targetEnv, target)
     return target
 
+targets = []
+
 # Netusbee binary
 netusbeeTargetEnv = targetEnv.Clone()
 targetNetusbee = buildDriverVariant(hostEnv, netusbeeTargetEnv, "netusbee")
+targets.append(targetNetusbee)
 
 # USB ASIX binary
 usbTartegEnv = targetEnv.Clone()
 usbTartegEnv.Append(CPPDEFINES={'USB_DRIVER':1})
 usbTartegEnv.Append(CPPDEFINES={'USB_PRINTSTATUS':1})
 targetUSB = buildDriverVariant(hostEnv, usbTartegEnv, "usb")
+targets.append(targetUSB)
 
-# SLIP binary
-slipTartegEnv = targetEnv.Clone()
-slipTartegEnv.Append(CPPDEFINES={'SLIP_DRIVER':1})
-slipTartegEnv.Append(CPPDEFINES={'WITHOUT_DHCP':1})
-targetSLIP = buildDriverVariant(hostEnv, slipTartegEnv, "slip")
+# SLIP binary (requires getopt from mintlib -> skip if LIBCMINI)
+if not os.environ.get('LIBCMINI'):
+    slipTartegEnv = targetEnv.Clone()
+    slipTartegEnv.Append(CPPDEFINES={'SLIP_DRIVER':1})
+    slipTartegEnv.Append(CPPDEFINES={'WITHOUT_DHCP':1})
+    targetSLIP = buildDriverVariant(hostEnv, slipTartegEnv, "slip")
+    targets.append(targetSLIP)
+else:
+    print("Skipping SLIP driver when building with libcmini (requires getopt).")
 
 num_cpu = int(os.environ.get('NUMBER_OF_PROCESSORS', 2))
 SetOption('num_jobs', num_cpu)
 print("running with %d jobs." % GetOption('num_jobs')) 
 
-targets = [targetNetusbee, targetUSB, targetSLIP]
+#targets = [targetNetusbee, targetUSB, targetSLIP]
 
 Default(targets)
