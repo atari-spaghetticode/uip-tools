@@ -127,6 +127,12 @@ usbTartegEnv.Append(CPPDEFINES={'USB_PRINTSTATUS':1})
 targetUSB = buildDriverVariant(hostEnv, usbTartegEnv, "usb")
 targets.append(targetUSB)
 
+# PAMs VME binary
+pamsTargetEnv = targetEnv.Clone()
+pamsTargetEnv.Append(CPPDEFINES={'PAMS_DRIVER':1})
+targetPAMS = buildDriverVariant(hostEnv, pamsTargetEnv, "pams")
+targets.append(targetPAMS)
+
 # SLIP binary (requires getopt from mintlib -> skip if LIBCMINI)
 if not os.environ.get('LIBCMINI'):
     slipTartegEnv = targetEnv.Clone()

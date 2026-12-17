@@ -15,6 +15,13 @@
 	#define driver_send slipdev_send
 	#define driver_deinit slipdev_done
 
+#elif defined(PAMS_DRIVER)
+	#include "pams/pams_dev.h"
+	#define driver_init PAMSdev_init
+	#define driver_poll PAMSdev_poll
+	#define driver_send PAMSdev_send
+	#define driver_deinit PAMSdev_done
+
 #else
 	#include "netusbee/rtl8019.h"
 	#define driver_init RTL8019dev_init
